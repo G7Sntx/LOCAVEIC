@@ -1,0 +1,18 @@
+# Segredos e configuração local
+.env
+backend/src/main/resources/application-local.properties
+
+# Backend
+backend/target/
+*.class
+uploads/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Editores e sistema
+.idea/
+.vscode/
+*.iml
+.DS_Store

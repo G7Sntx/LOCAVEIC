@@ -1,0 +1,53 @@
+# Dois contêineres: "app" (frontend + backend juntos) e "db" (MySQL).
+#   docker compose up --build        -> sobe tudo; acesse http://localhost:8080
+#   docker compose down              -> para (os dados ficam nos volumes)
+#   docker compose down -v           -> para e APAGA banco e fotos
+services:
+  db:
+    image: mysql:8.4
+    container_name: locaveic-db
+    restart: unless-stopped
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-locaveic_db}
+      MYSQL_USER: ${MYSQL_USER:-locaveic}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-locaveic_senha}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_senha}
+      TZ: America/Sao_Paulo
+    volumes:
+      - db_data:/var/lib/mysql
+    ports:
+      # Exposto só para a máquina local (ferramentas como DBeaver ou MySQL Workbench)
+      - "127.0.0.1:${DB_PORTA_HOST:-3307}:3306"
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  app:
+    build: .
+    container_name: locaveic-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: "jdbc:mysql://db:3306/${MYSQL_DATABASE:-locaveic_db}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Sao_Paulo"
+      DB_USERNAME: ${MYSQL_USER:-locaveic}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-locaveic_senha}
+      LOCAVEIC_SEGREDO: ${LOCAVEIC_SEGREDO:-troque-este-segredo-antes-de-usar-em-producao}
+      LOCAVEIC_SEED: ${LOCAVEIC_SEED:-true}
+      COBRANCA_FRANQUIA_KM_DIARIA: ${COBRANCA_FRANQUIA_KM_DIARIA:-200}
+      COBRANCA_VALOR_KM: ${COBRANCA_VALOR_KM:-1.50}
+      COBRANCA_VALOR_QUARTO_TANQUE: ${COBRANCA_VALOR_QUARTO_TANQUE:-40.00}
+      TZ: America/Sao_Paulo
+    ports:
+      - "${APP_PORTA:-8080}:8080"
+    volumes:
+      - uploads_data:/data/uploads
+
+volumes:
+  db_data:
+  uploads_data:
